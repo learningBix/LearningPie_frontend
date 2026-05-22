@@ -20,7 +20,7 @@ if (process.env.NODE_ENV === 'development') {
 
 // Get base URL from environment variables (.env file)
 // Default fallback for development if .env is not set
-export const API_BASE_URL = process.env.REACT_APP_API_BASE_URL || 'https://api.learningbix.com:8112';
+export const API_BASE_URL = process.env.REACT_APP_API_BASE_URL || 'https://api.learningbix.com/a/';
 
 // Blob storage base URL
 export const BLOB_BASE_URL =

@@ -36,16 +36,19 @@ const Login = ({ onLoginSuccess, onBack }) => {
 
       if (response.success) {
         setSuccessMsg(response.message || 'OTP sent successfully! Please check your email.');
-        // Try to pick OTP from different possible locations in the API response
+        // OTP may be at raw.otp, raw.data.otp, or nested data (phone vs email endpoints)
         const possibleOtp =
-          (response.data && (response.data.otp || response.data.OTP)) ||
-          (response.raw && (response.raw.otp || response.raw.OTP || (response.raw.data && (response.raw.data.otp || response.raw.data.OTP))));
+          response.raw?.otp ||
+          response.raw?.OTP ||
+          response.data?.otp ||
+          response.data?.OTP ||
+          (typeof response.raw?.data === 'object' && (response.raw.data.otp || response.raw.data.OTP));
 
         if (possibleOtp) {
-          console.log('✅ OTP from API (for UI display):', possibleOtp);
+          console.log('🔑 OTP (dev):', possibleOtp);
           setServerOtp(String(possibleOtp));
-        } else {
-          console.warn('⚠️ OTP not found in API response. Please verify response structure.');
+        } else if (process.env.NODE_ENV === 'development') {
+          console.warn('⚠️ OTP not in API response — restart backend after users.js update, or check email inbox.');
         }
 
         setStep(2);
@@ -263,6 +266,22 @@ const Login = ({ onLoginSuccess, onBack }) => {
               </div>
             )}
 
+            {serverOtp && step === 2 && process.env.NODE_ENV === 'development' && (
+              <div className="mb-4 py-2 px-4 bg-amber-50 border border-amber-300 rounded-lg text-center">
+                <p className="text-2xl font-bold tracking-[0.35em] text-orange-600 tabular-nums leading-tight">
+                  {serverOtp}
+                </p>
+                <button
+                  type="button"
+                  onClick={() => setOtp(serverOtp)}
+                  disabled={loading}
+                  className="mt-2 text-sm font-medium text-orange-600 hover:text-orange-700 underline disabled:opacity-50"
+                >
+                  Use this OTP
+                </button>
+              </div>
+            )}
+
             <div className="space-y-6">
               {step === 1 ? (
                 // Step 1: Email Input
@@ -314,7 +333,7 @@ const Login = ({ onLoginSuccess, onBack }) => {
                       value={otp}
                       onChange={(e) => setOtp(e.target.value.replace(/\D/g, '').slice(0, 4))}
                       onKeyPress={(e) => handleKeyPress(e, handleVerifyOtp)}
-                      className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-orange-500 focus:border-transparent outline-none transition-all text-center text-2xl tracking-widest font-bold"
+                      className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-orange-500 focus:border-transparent outline-none transition-all text-center text-xl tracking-widest font-bold"
                       placeholder="••••"
                       maxLength="4"
                       disabled={loading}
